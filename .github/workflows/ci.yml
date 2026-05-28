@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint imports (smoke)
+        run: python -c "from concierge.cli import app; from concierge.api import app as api_app; print('imports ok')"
+
+      - name: Run tests (stub mode)
+        env:
+          ANTHROPIC_API_KEY: ""
+        run: pytest -q
+
+      - name: Alembic migrate (SQLite)
+        env:
+          DATABASE_URL: sqlite:///./ci.db
+        run: |
+          alembic upgrade head
+          rm -f ci.db

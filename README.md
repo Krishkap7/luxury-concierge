@@ -107,6 +107,34 @@ pytest
 
 All tests use isolated in-memory SQLite + stub mode — no network, no API keys.
 
+CI: `.github/workflows/ci.yml` runs the suite + an Alembic dry-run on every
+push and PR.
+
+## Deploy
+
+Container:
+
+```bash
+docker build -t luxury-concierge .
+docker run --rm -p 8000:8000 \
+  -e DATABASE_URL=postgresql+psycopg://user:pass@host:5432/db \
+  -e ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY \
+  luxury-concierge
+```
+
+The default `CMD` runs `alembic upgrade head` then `uvicorn` on `$PORT`
+(default 8000). This is friendly to Fly.io, Render, Railway, Cloud Run,
+ECS Fargate, etc.
+
+Quick targets:
+
+- **Fly.io**: `fly launch` (point at this repo, set Postgres + secrets).
+- **Render**: new Web Service from repo, runtime = Docker, add a Postgres
+  add-on, set `DATABASE_URL` + `ANTHROPIC_API_KEY` env vars.
+- **Railway**: same shape — Dockerfile auto-detected.
+- **Local + Postgres**: `docker compose up -d postgres redis` then run
+  the app on the host with `DATABASE_URL` pointed at `localhost:5432`.
+
 ## Intentionally NOT built yet
 
 - No frontend / dashboard. The CLI + `/reviews` API are the Phase 0 surface.
